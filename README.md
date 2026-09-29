@@ -3,7 +3,7 @@
 Personal time-management agent for Wharton + startup.
 
 ## What it does
-Every weekday at ~6:47am ET a scheduled Claude routine runs and sends a **morning brief** (push + email) that pulls together:
+Every day at ~6:47am ET a scheduled Claude routine runs and sends a **morning brief** (push + email) that pulls together:
 
 | Source | How |
 |---|---|
@@ -12,7 +12,7 @@ Every weekday at ~6:47am ET a scheduled Claude routine runs and sends a **mornin
 | Email needing action | Gmail connector (Wharton inbox) |
 | Startup tasks | [Startup Tasks](https://docs.google.com/spreadsheets/d/1PuOk4EHz-Epg3fre3tgrezMQNNCZgSvRfln51j09jus/edit) Google Sheet |
 
-The agent is read-only: it never sends email, edits your calendar, or changes files.
+The agent never sends email or changes files. Its only calendar write is booking tomorrow's morning run (green events tagged `[auto: morning-brief agent]`); it never touches other events.
 
 ## Files
 - `agent/morning-brief-prompt.md` — the agent's instructions (the routine uses a copy of this text; if you edit it, update the routine too).
