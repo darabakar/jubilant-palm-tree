@@ -252,4 +252,10 @@ if A:
            "the prediction stays between $30.73 and $32.83/sq ft and the asking rent exceeds the upper 95% prediction limit in every case.", size=S)
 else:
     para("[PENDING: requires available_402.txt.]", italic=True, color=RGBColor(0xB0, 0x30, 0x30))
+heading("Works Cited")
+wc = para("", after=0)
+add(wc, "\u201cRegression analysis of office lease data and drafting of the final project report\u201d prompt. ")
+add(wc, "Claude Code", italic=True)
+add(wc, ", Anthropic, 15 Dec. 2026, claude.ai/code.")
+wc.paragraph_format.left_indent = Inches(0.5); wc.paragraph_format.first_line_indent = Inches(-0.5)
 doc.save(outpath)
