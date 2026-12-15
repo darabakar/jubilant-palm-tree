@@ -184,12 +184,12 @@ heading("3. Modeling Choices")
 bullet(f"**Fixed costs differ by location (InvSqft × Location).** The fixed cost of a lease is ${fx['CITY'][0]:,.0f} in the city (95% CI {fx['CITY'][1]:,.0f} to {fx['CITY'][2]:,.0f}) "
        f"but only ${fx['SUBNEW'][0]:,.0f} in the new suburb and ${fx['SUBOLD'][0]:,.0f} in the old suburb. Both interaction terms are significant, and adjusted R² rises from "
        f"{stp['no_fixed_by_loc']['adjr2']:.3f} to {R['adjr2']:.3f}. The main effects stay in the model with the interaction.", size=S)
-bullet(f"**Renovation enters as log(1 + years).** The renovation premium shows diminishing returns: it falls quickly and then flattens. "
+bullet(f"**Renovation enters as log(1 + years)**; the 1 is added because some buildings were renovated this year and log 0 is undefined. The renovation premium shows diminishing returns: it falls quickly and then flattens. "
        f"Replacing a linear term with the log raised adjusted R² from {stp['linear_reno']['adjr2']:.3f} to {stp['log_reno']['adjr2']:.3f}, and the residuals show no remaining curve (Figure 1D).", size=S)
 bullet(f"**Wiring × renovation interaction** ({pv(R['p_inter']['Wiring:LogReno'])}; adjusted R² {stp['log_reno']['adjr2']:.3f} to {R['adjr2']:.3f}). New wiring earns a premium only in recently renovated space: "
        f"${w0[0]:.2f}/sq ft at 0 years, ${w5[0]:.2f} at 5 years (95% CI {w5[1]:.2f} to {w5[2]:.2f}), and not different from zero at 10 years "
        f"(−{abs(R['wiring_prem']['10'][0]):.2f}; CI −{abs(R['wiring_prem']['10'][1]):.2f} to {R['wiring_prem']['10'][2]:.2f}). "
-       f"Only {R['n_wired_old']} wired buildings were renovated more than 10 years ago, so the model should not be extrapolated beyond that.", size=S)
+       f"These come from refitting the same model with log renovation measured from 5 and 10 years. Only {R['n_wired_old']} wired buildings were renovated more than 10 years ago, so the model should not be extrapolated beyond that.", size=S)
 ao = R["add_one"]; best = min((v, kk) for kk, v in ao.items())
 bullet(f"**Variables left out (stepwise regression).** Backward stepwise at the 0.05 level, starting from every candidate predictor, removes Exercise, Age, DistCity, DistAirp, DriveAirp, "
        f"DistHosp, FloorsBldg, SqftFloor, Elevators, FloorLease, Renewable and FirmType. None is significant when added back to the final model (smallest p = {best[0]:.2f}, {best[1]}), "
@@ -197,8 +197,9 @@ bullet(f"**Variables left out (stepwise regression).** Backward stepwise at the 
        f"{cm['exer_with_rest']} of the {cm['exer_n']} buildings with a fitness center also have a restaurant. Age is correlated with Renovation (r = {cm['Age_Reno']:.2f}), and Location absorbs the distance variables.", size=S)
 bullet(f"**ParkSqft is retained** at p = {co['ParkSqft']['p']:.3f}. Stepwise would drop it at 0.05, but parking was expected to matter and the client asked for its cost, "
        f"so a 0.10 threshold is reasonable. Its margin of error is large (± ${2*se('ParkSqft'):,.0f} per space).", size=S)
-bullet(f"**Data-mining caution.** About twenty further interaction and squared terms were tried. Location × LeaseLen ({pv(scr['Loc_x_Lease']['p'])}) and Wiring × Location "
-       f"({pv(scr['Wiring_x_Loc']['p'])}) each raised adjusted R² by about 0.005, but with that many tests some small p-values are expected by chance and there was no prior reason for either, "
+pl, pw = scr["Loc_x_Lease"]["p"], scr["Wiring_x_Loc"]["p"]
+bullet(f"**Data-mining caution.** About twenty further interaction and squared terms were tried. Location × LeaseLen (p = {pl[0]:.2f} and {pl[1]:.2f} for its two coefficients) and "
+       f"Wiring × Location (p = {pw[0]:.2f} and {pw[1]:.2f}) each raised adjusted R² by about 0.005 to 0.006, but with that many tests some small p-values are expected by chance, "
        f"so they were left out to avoid overfitting. A log(RentSqft) response fit no better (R² {R['log_y']['r2_back']:.3f} against {R['r2']:.3f} after reversing the transformation).", size=S)
 
 heading("4. Diagnostics")

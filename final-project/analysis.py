@@ -8,7 +8,7 @@ predicted +/- 2 RMSE prediction intervals, residual plots and stepwise regressio
 """
 import json, sys
 import numpy as np, pandas as pd
-import statsmodels.api as sm, statsmodels.formula.api as smf
+import statsmodels.formula.api as smf
 import matplotlib; matplotlib.use('Agg'); import matplotlib.pyplot as plt
 
 SQ = 50000
@@ -35,14 +35,19 @@ m = fit(TERMS); rmse = m.mse_resid ** .5
 P = lambda mod: float(mod.predict(avail)[0]) if avail is not None else None
 
 
-def combo(mod, expr):
-    """Estimate, SE and estimate +/- 2 SE for a linear combination of coefficients."""
-    t = mod.t_test(expr + ' = 0'); e, s = float(t.effect[0]), float(t.sd[0][0]); return [e, e - 2 * s, e + 2 * s, s]
+def coef2(mod, name):
+    """Estimate, estimate - 2 SE, estimate + 2 SE and SE of one coefficient, read from the regression output."""
+    e, s = float(mod.params[name]), float(mod.bse[name]); return [e, e - 2 * s, e + 2 * s, s]
+
+
+def added_p(mod, base_names):
+    """t-ratio p-values of the coefficients a larger model adds to a smaller one."""
+    return {k: float(mod.pvalues[k]) for k in mod.params.index if k not in base_names}
 
 
 def term_p(big, terms, t):
-    """p-value for dropping one whole term (F test; equals the t-test p-value for a single coefficient)."""
-    small = fit([x for x in terms if x != t]); return float(sm.stats.anova_lm(small, big).iloc[1]['Pr(>F)'])
+    """p-value used to judge a term: the smallest t-ratio p-value among the coefficients it contributes."""
+    small = fit([x for x in terms if x != t]); return min(added_p(big, set(small.params.index)).values())
 
 
 out = dict(n=int(m.nobs), r2=m.rsquared, adjr2=m.rsquared_adj, rmse=rmse, F=m.fvalue, Fp=m.f_pvalue, dfm=m.df_model, dfr=m.df_resid)
@@ -61,11 +66,14 @@ out['n_gt3'] = int((abs(z) > 3).sum()); out['n_gt4'] = int((abs(z) > 4).sum()); 
 out['sd_loc'] = d.assign(r=m.resid).groupby('Location').r.std().to_dict()
 out['n_loc'] = d.Location.value_counts().to_dict()
 
-# interpretable combinations
+# quantities read off the same model refitted with a different baseline (identical fit, different reference point)
 SN, SO = 'C(Location)[T.SUBNEW]', 'C(Location)[T.SUBOLD]'
-out['fixed'] = dict(CITY=combo(m, 'InvSqft'), SUBNEW=combo(m, f'InvSqft + InvSqft:{SN}'), SUBOLD=combo(m, f'InvSqft + InvSqft:{SO}'))
-out['loc50'] = dict(SUBNEW=combo(m, f'{SN} + {1/SQ}*InvSqft:{SN}'), SUBOLD=combo(m, f'{SO} + {1/SQ}*InvSqft:{SO}'))
-out['wiring_prem'] = {r: combo(m, f'Wiring[T.YES] + {np.log(1 + r)}*Wiring[T.YES]:LogReno') for r in [0, 2, 5, 10, 20]}
+out['fixed'] = {loc: coef2(fit([t.replace('C(Location)', f"C(Location, Treatment('{loc}'))") for t in TERMS]), 'InvSqft')
+                for loc in ['CITY', 'SUBNEW', 'SUBOLD']}                                   # fixed cost in each location
+m50 = fit(TERMS, d.assign(InvSqft=d.InvSqft - 1 / SQ))                                    # size measured from 50,000 sq ft
+out['loc50'] = dict(SUBNEW=coef2(m50, SN), SUBOLD=coef2(m50, SO))                         # location difference at 50,000 sq ft
+out['wiring_prem'] = {r: coef2(fit(TERMS, d.assign(LogReno=d.LogReno - np.log(1 + r))), 'Wiring[T.YES]')
+                      for r in [0, 2, 5, 10, 20]}                                         # wiring premium r years after renovation
 out['n_wired_old'] = int(((d.Wiring == 'YES') & (d.Renovation > 10)).sum())
 
 # how the model was built: adjusted R-squared at each step
@@ -94,7 +102,7 @@ out['stepwise'] = dict(kept=cur, removed=removed)
 scr = {}
 for nm, add in [('Loc_x_Lease', ['C(Location):LeaseLen']), ('Wiring_x_Loc', ['Wiring:C(Location)']), ('Park_x_Loc', ['ParkSqft:C(Location)']),
                 ('LogReno_sq', ['I(LogReno**2)']), ('Lease_sq', ['I(LeaseLen**2)'])]:
-    mm_ = fit(TERMS + add); scr[nm] = dict(adjr2=mm_.rsquared_adj, p=term_p(mm_, TERMS + add, add[0]), pred=P(mm_))
+    mm_ = fit(TERMS + add); scr[nm] = dict(adjr2=mm_.rsquared_adj, p=sorted(added_p(mm_, set(m.params.index)).values()), pred=P(mm_))
 out['screen'] = scr
 ml = fit(TERMS, y='np.log(RentSqft)')
 out['log_y'] = dict(adjr2=ml.rsquared_adj, r2_back=float(np.corrcoef(np.exp(ml.fittedvalues), d.RentSqft)[0, 1] ** 2),
