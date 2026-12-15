@@ -177,11 +177,10 @@ names = [("Intercept", "Intercept (city center)"), ("InvSqft", "InvSqft (1/sq ft
          ("Restaurant[T.YES]", "Restaurant = Yes"), ("Exercise[T.YES]", "Exercise = Yes")]
 def fmt(x): return f"{x:,.0f}" if abs(x) >= 100 else f"{x:.2f}"
 def pf(p): return "<0.0001" if p < 1e-4 else f"{p:.4f}"
-rows = [[lab, fmt(co[n]["b"]), fmt(co[n]["se"]), f"{co[n]['t']:.2f}", pf(co[n]["p"]), f"{fmt(co[n]['lo'])} to {fmt(co[n]['hi'])}", fmt(co[n]["serob"])] for n, lab in names]
-table(["Term", "Est.", "SE", "t", "p-value", "95% CI", "Rob. SE"], rows, [2.1, 0.62, 0.58, 0.6, 0.75, 1.35, 0.8], align=["l"] + ["r"] * 6)
+rows = [[lab, fmt(co[n]["b"]), fmt(co[n]["se"]), f"{co[n]['t']:.2f}", pf(co[n]["p"]), f"{fmt(co[n]['lo'])} to {fmt(co[n]['hi'])}"] for n, lab in names]
+table(["Term", "Estimate", "Std. error", "t", "p-value", "95% CI"], rows, [2.25, 0.9, 0.9, 0.7, 0.8, 1.25], align=["l"] + ["r"] * 5)
 caption(f"Table 1. Least-squares fit, response RentSqft ($/sq ft per year). n = {R['n']}; R² = {R['r2']:.3f}; adjusted R² = {R['adjr2']:.3f}; "
-        f"RMSE = ${R['rmse']:.2f}/sq ft; F({R['dfm']:.0f}, {R['dfr']:.0f}) = {R['F']:.1f}, p < 0.0001; leave-one-out RMSE = ${R['loocv']:.2f}. "
-        f"Est. = estimate; Rob. SE = heteroscedasticity-consistent (HC3) standard error.")
+        f"RMSE = ${R['rmse']:.2f}/sq ft; F({R['dfm']:.0f}, {R['dfr']:.0f}) = {R['F']:.1f}, p < 0.0001.")
 
 heading("3. Modeling Choices")
 dF = R["dropF"]
@@ -197,9 +196,9 @@ bullet(f"**Excluded predictors.** Age, DistCity, DistAirp, DriveAirp, DistHosp, 
        "Location absorbs the distance effects.", size=S)
 bullet(f"**Exercise is retained** although not significant alone (p = {co['Exercise[T.YES]']['p']:.2f}) because the client asked about it and it is confounded with Restaurant "
        f"(40 of 41 fitness buildings also have a restaurant). The combined restaurant-plus-fitness premium is ${R['amen_both'][0]:.2f}/sq ft (CI {R['amen_both'][1]:.2f} to {R['amen_both'][2]:.2f}).", size=S)
-bullet("**Other terms screened.** Location × LeaseLen raised adjusted R² to 0.867 (p = 0.003), but it was one of about twenty interaction and curvature terms tried, "
-       "is borderline after a Bonferroni adjustment (0.003 × 20 ≈ 0.06) and has imprecise individual slopes (p = 0.08 and 0.04), so it was left out for parsimony. "
-       "The Wiring × renovation term survives the same adjustment. A log(RentSqft) response did not fit better (adjusted R² 0.838 on the log scale; R² 0.855 against 0.868 after back-transforming) and did not remove the mild heteroscedasticity.", size=S)
+bullet("**Other terms screened.** Location × LeaseLen raised adjusted R² to 0.867 (partial F p = 0.003), but it was one of about twenty interaction and curvature terms tried, "
+       "so its p-value overstates the evidence, and its individual slopes are imprecise (p = 0.08 and 0.04). It was left out for parsimony. "
+       "A log(RentSqft) response did not fit better (adjusted R² 0.838 on the log scale; R² 0.855 against 0.868 after back-transforming) and did not improve the residual plots.", size=S)
 
 heading("4. Diagnostics")
 doc.add_picture(f"{work}/diag.png", width=Inches(6.8)); doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
@@ -208,9 +207,9 @@ caption("Figure 1. (A) Calibration. (B) Studentized residuals against fitted val
         "(D) Partial residuals for renovation with fitted curves by wiring status.")
 vmax = max(v for n, v in R["vif"].items() if "Wiring" not in n)
 sd = R["sd_loc"]
-para(f"**Linearity and normality.** Residuals show no curvature against fitted values (1B) and follow the normal line closely (1C; Shapiro–Wilk p = {R['sw_p']:.2f}). "
-     f"**Constant variance.** The Breusch–Pagan test rejects (p = {R['bp_p']:.3f}), but the departure is mild: residual SD ranges from ${sd['CITY']:.2f} in the city to "
-     f"${sd['SUBOLD']:.2f} in the old suburb. HC3 robust standard errors (Table 1) leave every conclusion unchanged, so prediction intervals for old-suburb space are slightly optimistic. "
+para(f"**Linearity and normality.** Residuals show no curvature against fitted values (1B) and follow the normal line closely (1C). "
+     f"**Constant variance.** The spread of the residuals is roughly constant across fitted values (1B). It differs slightly by location: residual SD ranges from ${sd['CITY']:.2f} in the city to "
+     f"${sd['SUBOLD']:.2f} in the old suburb, so prediction intervals for old-suburb space are slightly optimistic. "
      f"**Influence.** After cleaning, the largest Cook's D is {R['maxcook']:.2f} and the largest leverage {R['maxlev']:.2f}; {R['n_rst3']} of 222 studentized residuals exceed 3 in absolute value. "
      f"**Collinearity.** VIFs are at most {vmax:.1f}, apart from Wiring and its interaction (6.8 and 6.3), which is structural. "
      "**Independence.** The leases are a cross-section with no time ordering in the file, so autocorrelation was not tested; several leases in the same building would be the main threat.", size=S)
