@@ -18,7 +18,8 @@ ci=m.conf_int()
 out['coef']=[dict(name=n,b=m.params[n],se=m.bse[n],t=m.tvalues[n],p=m.pvalues[n],lo=ci.loc[n,0],hi=ci.loc[n,1],prob=float(rob.pvalues[i]),serob=float(rob.bse[i])) for i,n in enumerate(m.params.index)]
 X=m.model.exog; out['vif']={n:vif(X,i) for i,n in enumerate(m.model.exog_names) if i>0}
 out['bp_p']=het_breuschpagan(m.resid,X)[1]; out['sw_p']=stats.shapiro(m.resid)[1]
-inf=m.get_influence(); h=inf.hat_matrix_diag; cook=inf.cooks_distance[0]; rst=inf.resid_studentized_external
+inf=m.get_influence(); h=inf.hat_matrix_diag; cook=inf.cooks_distance[0]; rst=m.resid/m.mse_resid**.5
+out['n_std3']=int((abs(rst)>3).sum()); out['n_std2']=int((abs(rst)>2).sum())
 out['loocv']=float(np.sqrt(np.mean((m.resid/(1-h))**2))); out['maxcook']=float(cook.max()); out['maxlev']=float(h.max()); out['n_rst3']=int((abs(rst)>3).sum())
 out['cov_wiring']=[m.params['Wiring[T.YES]'],m.params['Wiring[T.YES]:LogReno']]
 FULL=F+' + Age + DistCity + DistAirp + DriveAirp + DistHosp + FloorsBldg + SqftFloor + Elevators + FloorLease + Renewable + C(FirmType)'
@@ -61,8 +62,8 @@ plt.rcParams.update({'font.family':'Liberation Serif','font.size':12,'axes.edgec
 fig,ax=plt.subplots(2,2,figsize=(6.8,4.0),dpi=300); ax=ax.ravel()
 kw=dict(s=9,color=C,alpha=.65,linewidths=0)
 ax[0].scatter(m.fittedvalues,d.RentSqft,**kw); lim=[14,58]; ax[0].plot(lim,lim,color=sec,lw=.8); ax[0].set(title='A. Actual vs. predicted',xlabel='Predicted rent ($/sq ft)',ylabel='Actual rent ($/sq ft)')
-ax[1].scatter(m.fittedvalues,rst,**kw); ax[1].axhline(0,color=sec,lw=.8); ax[1].set(title='B. Residuals vs. fitted',xlabel='Predicted rent ($/sq ft)',ylabel='Studentized residual')
-(osm,osr),(sl,ic,_)=stats.probplot(rst,dist='norm'); ax[2].scatter(osm,osr,**kw); ax[2].plot(osm,sl*osm+ic,color=sec,lw=.8); ax[2].set(title='C. Normal quantile plot',xlabel='Normal quantile',ylabel='Studentized residual')
+ax[1].scatter(m.fittedvalues,rst,**kw); ax[1].axhline(0,color=sec,lw=.8); ax[1].set(title='B. Residuals vs. fitted',xlabel='Predicted rent ($/sq ft)',ylabel='Standardized residual')
+(osm,osr),(sl,ic,_)=stats.probplot(rst,dist='norm'); ax[2].scatter(osm,osr,**kw); ax[2].plot(osm,sl*osm+ic,color=sec,lw=.8); ax[2].set(title='C. Normal quantile plot',xlabel='Normal quantile',ylabel='Standardized residual')
 # renovation partial-residual by wiring
 pr=m.resid+m.params['LogReno']*d.LogReno+(d.Wiring=='YES')*(m.params['Wiring[T.YES]']+m.params['Wiring[T.YES]:LogReno']*d.LogReno)
 C2='#b3541e'; CO=C
@@ -70,7 +71,7 @@ for w,c,lab,mk,ls in [('NO',CO,'Old wiring','o','-'),('YES',C2,'New wiring','s',
     s=d.Wiring==w; ax[3].scatter(d.Renovation[s],pr[s],s=9,color=c,alpha=.65,linewidths=0,marker=mk,zorder=3 if w=='YES' else 2)
     g=np.linspace(0,82 if w=='NO' else 45,100); ax[3].plot(g,m.params['LogReno']*np.log(1+g)+(w=='YES')*(m.params['Wiring[T.YES]']+m.params['Wiring[T.YES]:LogReno']*np.log(1+g)),color=c,lw=1.4,zorder=4)
 ax[3].legend(handles=[plt.Line2D([],[],color=CO,marker='o',ms=4,lw=1.4,label='Old wiring'),plt.Line2D([],[],color=C2,marker='s',ms=4,lw=1.4,label='New wiring')],frameon=False,fontsize=12,handlelength=1.4,borderaxespad=0,loc='upper right',labelcolor=ink)
-ax[3].set(title='D. Renovation effect',xlabel='Years since renovation',ylabel='Partial residual ($/sq ft)')
+ax[3].set(title='D. Renovation effect',xlabel='Years since renovation',ylabel='Adjusted rent ($/sq ft)')
 for a in ax: a.grid(color='#dddddd',lw=.5); a.set_axisbelow(True)
 fig.tight_layout(w_pad=1.0,h_pad=0.6); fig.savefig(sys.argv[2]+'/diag.png')
 print(json.dumps(out,indent=1,default=float))

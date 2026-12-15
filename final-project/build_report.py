@@ -164,8 +164,8 @@ para("The response is rent per square foot, RentSqft = RentTotal / SqftLease. Di
      "Three of the 225 leases were removed before fitting (row numbers refer to data rows of data_402.txt), leaving n = 222:", size=S, after=2)
 bullet("**Row 54:** RentTotal of $20.75 million on 27,161 sq ft ($764/sq ft, against a maximum of $56 elsewhere); a recording error.", size=S)
 bullet("**Row 197:** negative RentTotal (−$345,076); a recording error.", size=S)
-bullet("**Row 158:** a 185 sq ft lease, five times smaller than the next smallest (1,023 sq ft). Because of the 1/SqftLease scale it has leverage 0.85 and "
-       "Cook's D 2.5 in the final specification and by itself moves the InvSqft slope from 6,730 to 4,280 and the ParkSqft slope from 1,236 to 2,046. "
+bullet("**Row 158:** a 185 sq ft lease, more than five times smaller than the next smallest (1,023 sq ft). Its value of 1/SqftLease is 0.0054 against a maximum of 0.0010 "
+       "elsewhere, and by itself it moves the InvSqft slope from 6,730 to 4,280 and the ParkSqft slope from 1,236 to 2,046. "
        "It is irrelevant to a 50,000 sq ft tenant.", size=S)
 
 heading("2. Final Model")
@@ -190,29 +190,30 @@ bullet(f"**Wiring × renovation interaction** (p < 0.0001; adjusted R² 0.849 to
        f"${R['wiring_prem']['0'][0]:.2f}/sq ft at 0 years, ${R['wiring_prem']['5'][0]:.2f} at 5 years (95% CI {R['wiring_prem']['5'][1]:.2f} to {R['wiring_prem']['5'][2]:.2f}), "
        f"and indistinguishable from zero at 10 years ({R['wiring_prem']['10'][0]:.2f}; CI {R['wiring_prem']['10'][1]:.2f} to {R['wiring_prem']['10'][2]:.2f}). "
        "Only 9 wired buildings were renovated more than 10 years ago, so the interaction should not be extrapolated beyond that.", size=S)
-bullet(f"**Excluded predictors.** Age, DistCity, DistAirp, DriveAirp, DistHosp, FloorsBldg, SqftFloor, Elevators, FloorLease, Renewable and FirmType add nothing jointly: "
-       f"partial F({dF[1]:.0f}, {dF[2]:.0f}) = {dF[0]:.2f}, p = {dF[3]:.2f}, and adjusted R² falls to {dF[4]:.3f} with them. "
-       "Age is collinear with Renovation (r = 0.67; p = 0.98 once Renovation is in), and DistAirp and DriveAirp are nearly redundant (r = 0.96). "
-       "Location absorbs the distance effects.", size=S)
-bullet(f"**Exercise is retained** although not significant alone (p = {co['Exercise[T.YES]']['p']:.2f}) because the client asked about it and it is confounded with Restaurant "
+bullet(f"**Excluded predictors (stepwise).** Backward stepwise elimination at the 0.05 level, starting from all candidate predictors, removes Age, DistCity, DistAirp, DriveAirp, "
+       f"DistHosp, FloorsBldg, SqftFloor, Elevators, FloorLease, Renewable and FirmType. None is significant when added back to the final model (smallest p = 0.13), "
+       f"and adjusted R² falls to {dF[4]:.3f} with all of them included. Age is strongly correlated with Renovation (r = 0.67; p = 0.98 once Renovation is in), and DistAirp and DriveAirp "
+       "are nearly redundant (r = 0.96). Location absorbs the distance effects.", size=S)
+bullet(f"**Exercise is retained** although stepwise would also drop it (p = {co['Exercise[T.YES]']['p']:.2f}), because the client asked about it and it is confounded with Restaurant "
        f"(40 of 41 fitness buildings also have a restaurant). The combined restaurant-plus-fitness premium is ${R['amen_both'][0]:.2f}/sq ft (CI {R['amen_both'][1]:.2f} to {R['amen_both'][2]:.2f}).", size=S)
-bullet("**Other terms screened.** Location × LeaseLen raised adjusted R² to 0.867 (partial F p = 0.003), but it was one of about twenty interaction and curvature terms tried, "
+bullet("**Other terms screened.** Location × LeaseLen raised adjusted R² to 0.867 (p = 0.003 for the added terms), but it was one of about twenty interaction and curvature terms tried, "
        "so its p-value overstates the evidence, and its individual slopes are imprecise (p = 0.08 and 0.04). It was left out for parsimony. "
        "A log(RentSqft) response did not fit better (adjusted R² 0.838 on the log scale; R² 0.855 against 0.868 after back-transforming) and did not improve the residual plots.", size=S)
 
 heading("4. Diagnostics")
 doc.add_picture(f"{work}/diag.png", width=Inches(6.8)); doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
 doc.paragraphs[-1].paragraph_format.space_after = Pt(0)
-caption("Figure 1. (A) Calibration. (B) Studentized residuals against fitted values. (C) Normal quantile plot of studentized residuals. "
-        "(D) Partial residuals for renovation with fitted curves by wiring status.")
+caption("Figure 1. (A) Actual against predicted rent. (B) Standardized residuals (residual / RMSE) against fitted values. (C) Normal quantile plot of the standardized residuals. "
+        "(D) Rent adjusted for the other predictors against years since renovation, with fitted curves by wiring status.")
 vmax = max(v for n, v in R["vif"].items() if "Wiring" not in n)
 sd = R["sd_loc"]
 para(f"**Linearity and normality.** Residuals show no curvature against fitted values (1B) and follow the normal line closely (1C). "
      f"**Constant variance.** The spread of the residuals is roughly constant across fitted values (1B). It differs slightly by location: residual SD ranges from ${sd['CITY']:.2f} in the city to "
      f"${sd['SUBOLD']:.2f} in the old suburb, so prediction intervals for old-suburb space are slightly optimistic. "
-     f"**Influence.** After cleaning, the largest Cook's D is {R['maxcook']:.2f} and the largest leverage {R['maxlev']:.2f}; {R['n_rst3']} of 222 studentized residuals exceed 3 in absolute value. "
-     f"**Collinearity.** VIFs are at most {vmax:.1f}, apart from Wiring and its interaction (6.8 and 6.3), which is structural. "
-     "**Independence.** The leases are a cross-section with no time ordering in the file, so autocorrelation was not tested; several leases in the same building would be the main threat.", size=S)
+     f"**Outliers.** After cleaning, {R['n_std3']} of 222 residuals is more than 3 RMSE from zero and {R['n_std2']} are more than 2 RMSE (about 10 expected under normality); "
+     f"refitting without the three largest changes no conclusion. "
+     f"**Collinearity.** The predictors are not strongly correlated: the largest correlations are Restaurant with Exercise (r = 0.69) and InvSqft with ParkSqft (r = 0.58). "
+     "**Independence.** The leases are separate properties with no time ordering in the file; several leases in the same building would be the main threat.", size=S)
 
 heading("5. Scenarios for the Client's Space")
 rows = []
@@ -244,8 +245,8 @@ if A:
           [2.2, 1.6, 2.6], align=["l", "r", "r"], bold_rows=(4,))
     caption("Table 3. Asking rent of the available property against the model prediction.")
     inside = A["lo"] <= a["RentTotal"] / sqft <= A["hi"]
-    para(f"The asking rent lies {abs(z):.2f} prediction standard errors {'below' if z<0 else 'above'} the predicted value (SE of prediction ${A['se_pred']:.2f}/sq ft) and is "
-         f"{'inside' if inside else 'outside'} the 95% prediction interval. Leverage of the new point is {A['lev']:.3f} (training mean {12/222:.3f}). "
+    para(f"The asking rent is ${abs(a['RentTotal']/sqft-A['fit']):.2f}/sq ft {'below' if z<0 else 'above'} the predicted value, about {abs(a['RentTotal']/sqft-A['fit'])/R['rmse']:.1f} times the model RMSE, and is "
+         f"{'inside' if inside else 'outside'} the 95% prediction interval. "
          + ("All inputs lie within the range of the training data, so this is an interpolation." if not extr else "Caution, extrapolation: " + "; ".join(extr) + ".")
          + " The verdict is not sensitive to specification: without the wiring interaction, with linear renovation, with Location × LeaseLen added, or with row 158 retained, "
            "the prediction stays between $30.73 and $32.83/sq ft and the asking rent exceeds the upper 95% prediction limit in every case.", size=S)
@@ -257,4 +258,5 @@ add(wc, "Anthropic. (2026). ")
 add(wc, "Claude Code", italic=True)
 add(wc, " [Large language model]. https://claude.ai/code")
 wc.paragraph_format.left_indent = Inches(0.5); wc.paragraph_format.first_line_indent = Inches(-0.5)
+para("Use of AI: Claude Code was used to run the regression analysis, produce the tables and figure, and draft both parts of this report.", before=4, after=0)
 doc.save(outpath)
