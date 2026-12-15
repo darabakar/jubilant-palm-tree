@@ -164,8 +164,13 @@ bullet(f"**Row 158:** a {r158['sqft']:.0f} sq ft lease; the next smallest is {r1
        f"which gives it very high leverage, and it is irrelevant to a 50,000 sq ft tenant. Keeping it changes no conclusion (Section 6).", size=S)
 
 heading("2. Final Model")
-para("RentSqft = β₀ + β₁·InvSqft + β₂·SubNew + β₃·SubOld + β₄·InvSqft×SubNew + β₅·InvSqft×SubOld + β₆·ParkSqft + β₇·LeaseLen "
-     "+ β₈·log(1+Renovation) + β₉·Wiring + β₁₀·Wiring×log(1+Renovation) + β₁₁·Occupancy + β₁₂·Restaurant + ε", size=S, italic=True, after=3)
+eq = para("", after=3)
+for i, (tok, sub) in enumerate([("RentSqft = β", "0"), (" + β", "1"), ("·InvSqft + β", "2"), ("·SubNew + β", "3"), ("·SubOld + β", "4"),
+                                ("·InvSqft×SubNew + β", "5"), ("·InvSqft×SubOld + β", "6"), ("·ParkSqft + β", "7"), ("·LeaseLen + β", "8"),
+                                ("·log(1+Renovation) + β", "9"), ("·Wiring + β", "10"), ("·Wiring×log(1+Renovation) + β", "11"),
+                                ("·Occupancy + β", "12"), ("·Restaurant + ε", "")]):
+    r = eq.add_run(tok); r.italic = True          # subscripts are ordinary digits set as subscript, so they stay in the body font
+    if sub: r2 = eq.add_run(sub); r2.italic = True; r2.font.subscript = True
 names = [("Intercept", "Intercept (city center)"), ("InvSqft", "InvSqft (fixed cost, city)"), (SN, "SubNew (new suburb)"), (SO, "SubOld (old suburb)"),
          ("InvSqft:" + SN, "InvSqft × SubNew"), ("InvSqft:" + SO, "InvSqft × SubOld"), ("ParkSqft", "ParkSqft (spaces/sq ft)"),
          ("LeaseLen", "LeaseLen (years)"), ("LogReno", "log(1 + Renovation)"), ("Wiring[T.YES]", "Wiring = Yes"),
@@ -225,7 +230,7 @@ for loc, lab in [("CITY", "City center"), ("SUBNEW", "New suburb"), ("SUBOLD", "
             s = scen[(loc, L, amn)]
             rows.append([lab, f"{L} yr", al, f"{s['fit']:.2f}", f"{s['lo']:.2f} to {s['hi']:.2f}", f"{s['fit']*SQ/1e6:.2f}", f"{s['lo']*SQ/1e6:.2f} to {s['hi']*SQ/1e6:.2f}"])
 table(["Location", "Lease", "Restaurant", "$/sq ft", "Interval", "$M/year", "Interval ($M)"], rows,
-      [1.05, 0.6, 0.95, 0.8, 1.4, 0.8, 1.3], align=["l", "l", "l", "r", "r", "r", "r"])
+      [1.05, 0.6, 1.1, 0.8, 1.25, 0.8, 1.3], align=["l", "l", "l", "r", "r", "r", "r"])
 caption(f"Table 2. Predictions for 50,000 sq ft with new wiring, renovated 5 years ago, occupancy {R['base']['Occupancy']:.2f} (sample median) and no included parking. "
         f"Intervals are 95% prediction intervals (predicted ± 2 RMSE).")
 
