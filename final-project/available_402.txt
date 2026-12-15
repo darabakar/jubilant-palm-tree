@@ -1,0 +1,2 @@
+"RentTotal","SqftLease","Renovation","LeaseLen","Age","DistCity","DistAirp","DriveAirp","Location","Occupancy","FloorsBldg","SqftFloor","Elevators","Restaurant","Wiring","Exercise","DistHosp","FirmType","FloorLease","Renewable","Parking","1/Sqft","Rent/Sqft","Parking/Sqft"
+2332800.21,57670.53,3,3,3,5.75,10.12,19.72,"SUBNEW",0.56,24,57062.95,10,"NO","YES","NO",0.38,"BUS.",16,"NO",0,NA,NA,NA
