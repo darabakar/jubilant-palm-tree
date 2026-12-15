@@ -41,7 +41,7 @@ def add(p, text, size=None, bold=False, color=None, italic=False):
         if size: r.font.size = Pt(size)
         if color: r.font.color.rgb = color
     return p
-def heading(text, size=13, before=6):
+def heading(text, size=12, before=6):
     p = para(text, size=size, bold=True, color=NAVY, after=2, before=before)
     pPr = p._p.get_or_add_pPr(); b = OxmlElement("w:pBdr"); bt = OxmlElement("w:bottom")
     for a, v in [("w:val", "single"), ("w:sz", "6"), ("w:space", "1"), ("w:color", "1F3A5F")]: bt.set(qn(a), v)
@@ -83,7 +83,7 @@ A = R.get("avail")
 
 # ------------------------------------------------------------------ PART ONE
 para("Dataset number: 402", size=12, bold=True, color=GREY, after=1)
-para("Office Rental Market Analysis", size=16, bold=True, color=NAVY, after=0)
+para("Office Rental Market Analysis", size=12, bold=True, color=NAVY, after=0)
 para("Part One: Executive Summary", size=12, color=GREY, after=3)
 
 heading("What your space should cost", before=2)
@@ -150,7 +150,7 @@ para("Estimates assume the flat market continues and exclude scheduled rent incr
 
 # ------------------------------------------------------------------ PART TWO
 para("Dataset number: 402", size=12, bold=True, color=GREY, after=0).paragraph_format.page_break_before = True
-para("Part Two: Technical Summary", size=14, bold=True, color=NAVY, after=3)
+para("Part Two: Technical Summary", size=12, bold=True, color=NAVY, after=3)
 S = 12
 heading("1. Data, response and cleaning", before=2)
 para("The response is rent per square foot, RentSqft = RentTotal / SqftLease. Dividing by size removes the dominant scale effect and "
