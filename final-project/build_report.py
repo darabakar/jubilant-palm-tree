@@ -21,8 +21,8 @@ def mm(x): return f"${x/1e6:.2f} million"
 doc = Document()
 sec = doc.sections[0]
 sec.left_margin = sec.right_margin = Inches(0.85); sec.top_margin = sec.bottom_margin = Inches(0.7)
-st = doc.styles["Normal"]; st.font.name = "Calibri"; st.font.size = Pt(10.5)
-st.element.rPr.rFonts.set(qn("w:eastAsia"), "Calibri")
+st = doc.styles["Normal"]; st.font.name = "Times New Roman"; st.font.size = Pt(12)
+st.element.rPr.rFonts.set(qn("w:eastAsia"), "Times New Roman")
 st.paragraph_format.space_after = Pt(4); st.paragraph_format.space_before = Pt(0); st.paragraph_format.line_spacing = 1.0
 
 def para(text="", size=None, bold=False, color=None, after=None, before=None, align=None, italic=False, style=None):
@@ -41,7 +41,7 @@ def add(p, text, size=None, bold=False, color=None, italic=False):
         if size: r.font.size = Pt(size)
         if color: r.font.color.rgb = color
     return p
-def heading(text, size=12.5, before=7):
+def heading(text, size=13, before=6):
     p = para(text, size=size, bold=True, color=NAVY, after=2, before=before)
     pPr = p._p.get_or_add_pPr(); b = OxmlElement("w:pBdr"); bt = OxmlElement("w:bottom")
     for a, v in [("w:val", "single"), ("w:sz", "6"), ("w:space", "1"), ("w:color", "1F3A5F")]: bt.set(qn(a), v)
@@ -60,7 +60,7 @@ def borders(table):
         e = OxmlElement(f"w:{edge}"); e.set(qn("w:val"), "single"); e.set(qn("w:sz"), sz); e.set(qn("w:space"), "0")
         e.set(qn("w:color"), "1F3A5F" if edge != "insideH" else "D0D0D0"); b.append(e)
     tblPr.append(b)
-def table(header, rows, widths, size=8.5, align=None, bold_rows=()):
+def table(header, rows, widths, size=12, align=None, bold_rows=()):
     t = doc.add_table(rows=1 + len(rows), cols=len(header)); t.alignment = WD_TABLE_ALIGNMENT.CENTER; t.autofit = False
     borders(t)
     lay = OxmlElement("w:tblLayout"); lay.set(qn("w:type"), "fixed"); t._tbl.tblPr.append(lay)
@@ -68,23 +68,23 @@ def table(header, rows, widths, size=8.5, align=None, bold_rows=()):
     for ri, row in enumerate([header] + rows):
         for ci, val in enumerate(row):
             c = t.cell(ri, ci); c.width = Inches(widths[ci]); p = c.paragraphs[0]
-            p.paragraph_format.space_after = Pt(0.5); p.paragraph_format.space_before = Pt(0.5)
+            p.paragraph_format.space_after = Pt(0.5); p.paragraph_format.space_before = Pt(0.5); p.paragraph_format.keep_with_next = True
             r = p.add_run(str(val)); r.font.size = Pt(size); r.bold = (ri == 0) or (ri - 1 in bold_rows)
             if ri == 0: shade(c, "E8EDF3"); r.font.color.rgb = NAVY
             if ci > 0 or (align and align[ci] == "r"): p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
             if align and align[ci] == "l": p.alignment = WD_ALIGN_PARAGRAPH.LEFT
     return t
 def caption(text):
-    return para(text, size=8.5, color=GREY, italic=True, after=3, before=2)
+    return para(text, size=12, color=GREY, italic=True, after=3, before=2)
 
 b = lambda n: co[n]["b"]; lo = lambda n: co[n]["lo"]; hi = lambda n: co[n]["hi"]
 scen = {(s["loc"], s["L"], s["am"]): s for s in R["scen"]}
 A = R.get("avail")
 
 # ------------------------------------------------------------------ PART ONE
-para("Dataset number: 402", size=10.5, bold=True, color=GREY, after=1)
-para("Office Rental Market Analysis", size=19, bold=True, color=NAVY, after=0)
-para("Part One: Executive Summary", size=12, color=GREY, after=6)
+para("Dataset number: 402", size=12, bold=True, color=GREY, after=1)
+para("Office Rental Market Analysis", size=16, bold=True, color=NAVY, after=0)
+para("Part One: Executive Summary", size=12, color=GREY, after=3)
 
 heading("What your space should cost", before=2)
 c3, n3, o3 = scen[("CITY", 3, "NO")], scen[("SUBNEW", 3, "NO")], scen[("SUBOLD", 3, "NO")]
@@ -92,8 +92,7 @@ para(f"Using the 225 recent leases, I built a pricing model that explains about 
      f"across the market. For the space you described (50,000 square feet, new wiring, renovated about five years ago, in a typically full "
      f"building, on a three-year lease), the expected total annual cost is about **{mm(c3['fit']*SQ)} in the city center**, "
      f"**{mm(n3['fit']*SQ)} in the newer suburb**, and **{mm(o3['fit']*SQ)} in the older suburb**. "
-     f"Comparable leases are not priced identically: most fall within about {k(R['rmse'])} of these figures, and nearly all within about "
-     f"{k((c3['hi']-c3['lo'])/2)}.")
+     f"Individual leases typically land within about {k(R['rmse'])} of these figures.")
 
 heading("What each feature is worth")
 para("All figures are annual dollars for a 50,000-square-foot lease, with the likely range in parentheses.", after=3)
@@ -102,29 +101,28 @@ import math
 r05 = -b("LogReno") * math.log(6); r520 = -b("LogReno") * (math.log(21) - math.log(6))
 bullet(f"**Location is the biggest lever.** Compared with the city center, the newer suburb saves about {k(b('C(Location)[T.SUBNEW]'))} "
        f"({k(hi('C(Location)[T.SUBNEW]'))} to {k(lo('C(Location)[T.SUBNEW]'))}) and the older suburb about {k(b('C(Location)[T.SUBOLD]'))} "
-       f"({k(hi('C(Location)[T.SUBOLD]'))} to {k(lo('C(Location)[T.SUBOLD]'))}). Within each area, exact distance to downtown, the airport or a hospital does not move the price.")
+       f"({k(hi('C(Location)[T.SUBOLD]'))} to {k(lo('C(Location)[T.SUBOLD]'))}).")
 bullet(f"**Recent renovation is expensive, and the premium fades fast.** A space renovated five years ago costs about {k(r05)} less than a "
-       f"just-renovated one, but a space renovated twenty years ago costs only a further {k(r520)} less. The age of the building itself does not matter once "
-       f"the renovation date is known, so an old building with a recent renovation is priced like a new one.")
+       f"just-renovated one, but a space renovated twenty years ago costs only a further {k(r520)} less. Building age itself does not matter once the renovation date is known.")
 bullet(f"**New wiring** adds about {k(w5[0])} ({k(w5[1])} to {k(w5[2])}) in a building renovated five years ago and close to {k(w0[0])} in a "
        f"brand-new one. In buildings renovated ten or more years ago it adds nothing measurable.")
 bullet(f"**A longer lease saves money, but modestly.** Each additional year of lease term lowers the annual bill by about "
        f"${-b('LeaseLen')*SQ/1000:.0f},000 (${-hi('LeaseLen')*SQ/1000:.0f},000 to ${-lo('LeaseLen')*SQ/1000:.0f},000). A ten-year lease instead of a three-year lease "
-       f"saves roughly {k(7*b('LeaseLen'))} a year, about 7% of a city-center rent. Staying short-term is an affordable precaution.")
+       f"saves roughly {k(7*b('LeaseLen'))} a year, so staying short-term is an affordable precaution.")
 bullet(f"**Amenities.** A building restaurant adds about {k(b('Restaurant[T.YES]'))} ({k(lo('Restaurant[T.YES]'))} to {k(hi('Restaurant[T.YES]'))}). "
-       f"Nearly every building with a fitness center also has a restaurant, so the two are best priced as a package worth about {k(am[0])} "
-       f"({k(am[1])} to {k(am[2])}); the fitness center on its own adds little.")
+       f"A fitness center adds little on top: almost every building with one also has a restaurant, and the pair is worth about {k(am[0])} "
+       f"({k(am[1])} to {k(am[2])}).")
 bullet(f"**Fuller buildings charge more.** Each ten-point increase in building occupancy adds about {k(b('Occupancy')/10)} "
        f"({k(lo('Occupancy')/10)} to {k(hi('Occupancy')/10)}). Landlords with empty floors are where discounts are found.")
 bullet(f"**Executive parking** costs roughly ${round(b('ParkSqft'),-2):,.0f} per included space per year, though this is the least certain estimate "
        f"(anywhere from almost nothing to about ${round(hi('ParkSqft'),-2):,.0f}).")
-para("The floor of the lease, building height, number of elevators, type of neighboring tenants and whether the lease is renewable showed no "
-     "measurable effect on rent, so you can choose on those features freely.", before=2)
+para("Exact distance to downtown, the airport or a hospital, the floor, building height, elevators, type of neighboring tenants and renewability "
+     "showed no measurable effect on rent, so choose on those features freely.", before=2)
 
 heading("How to recognize a bargain")
-para(f"Price any new listing with the model and compare the result with the asking rent. An asking rent more than about {k(R['rmse'])} a year below "
-     f"the predicted figure is better than roughly five out of six comparable leases and is worth pursuing; one more than about "
-     f"{k((c3['hi']-c3['lo'])/2)} below would be exceptional, and you should first check that nothing is wrong with the space.")
+para(f"Price a listing with the model and compare the result with the asking rent. An asking rent more than about {k(R['rmse'])} a year below "
+     f"the prediction beats roughly five of six comparable leases and is worth pursuing; more than {k((c3['hi']-c3['lo'])/2)} below is exceptional, "
+     f"so check for hidden problems first.")
 
 heading("The property now available")
 if A:
@@ -137,7 +135,7 @@ if A:
     elif diff <= R["rmse"] * a["SqftLease"]: verdict = "slightly above the market price, within the normal variation between similar leases; there is room to negotiate"
     elif a["RentTotal"] <= hiT: verdict = "a poor deal, clearly above what the market normally charges for this kind of space"
     else: verdict = "a bad deal, priced above the range in which nearly all comparable leases fall"
-    para(f"The available {a['SqftLease']:,.0f}-square-foot {locname} space ({a['LeaseLen']:.0f}-year lease) is offered at **{money(a['RentTotal'])} per year**. "
+    para(f"The available {a['SqftLease']:,.0f}-square-foot {locname} space is offered at **{money(a['RentTotal'])} per year**. "
          f"The model prices a space with its features at **{money(round(pred_tot,-3))}**, with nearly all comparable leases between "
          f"{money(round(loT,-3))} and {money(round(hiT,-3))}. The asking rent is therefore **{money(round(abs(diff),-3))} per year "
          f"({abs(pct):.1f}%) {'below' if diff<0 else 'above'} the predicted rent**. This is {verdict}."
@@ -146,14 +144,14 @@ if A:
 else:
     para("[PENDING: the available-property file (available_402.txt) has not been supplied yet. This paragraph will state the asking rent, "
          "the model's predicted rent, and the difference in annual dollars and as a percentage.]", italic=True, color=RGBColor(0xB0, 0x30, 0x30))
-para("These estimates assume the market stays as flat as it has been for the past two years and do not include scheduled rent increases within a lease.",
-     size=9, color=GREY, italic=True, before=2)
+para("Estimates assume the flat market continues and exclude scheduled rent increases.",
+     size=12, color=GREY, italic=True, before=2)
 
-doc.add_page_break()
+
 # ------------------------------------------------------------------ PART TWO
-para("Dataset number: 402", size=9.5, bold=True, color=GREY, after=0)
-para("Part Two: Technical Summary", size=15, bold=True, color=NAVY, after=3)
-S = 9.5
+para("Dataset number: 402", size=12, bold=True, color=GREY, after=0).paragraph_format.page_break_before = True
+para("Part Two: Technical Summary", size=14, bold=True, color=NAVY, after=3)
+S = 12
 heading("1. Data, response and cleaning", before=2)
 para("The response is rent per square foot, RentSqft = RentTotal / SqftLease. Dividing by size removes the dominant scale effect and "
      "stabilizes the error variance. Two derived predictors follow the same logic: InvSqft = 1/SqftLease, whose coefficient is the fixed dollar cost "
@@ -169,16 +167,16 @@ heading("2. Final model")
 para("RentSqft = β₀ + β₁·InvSqft + β₂·ParkSqft + β₃·LeaseLen + β₄·log(1+Renovation) + β₅·Wiring + β₆·Wiring×log(1+Renovation) "
      "+ β₇·SuburbNew + β₈·SuburbOld + β₉·Occupancy + β₁₀·Restaurant + β₁₁·Exercise + ε", size=S, italic=True, after=3)
 names = [("Intercept", "Intercept (city center)"), ("InvSqft", "InvSqft (1/sq ft)"), ("ParkSqft", "ParkSqft (spaces/sq ft)"), ("LeaseLen", "LeaseLen (years)"),
-         ("LogReno", "log(1 + Renovation)"), ("Wiring[T.YES]", "Wiring = Yes"), ("Wiring[T.YES]:LogReno", "Wiring = Yes × log(1 + Renovation)"),
-         ("C(Location)[T.SUBNEW]", "Location = new suburb"), ("C(Location)[T.SUBOLD]", "Location = old suburb"), ("Occupancy", "Occupancy (fraction 0–1)"),
+         ("LogReno", "log(1 + Renovation)"), ("Wiring[T.YES]", "Wiring = Yes"), ("Wiring[T.YES]:LogReno", "Wiring × log(1 + Renovation)"),
+         ("C(Location)[T.SUBNEW]", "Location = new suburb"), ("C(Location)[T.SUBOLD]", "Location = old suburb"), ("Occupancy", "Occupancy (0 to 1)"),
          ("Restaurant[T.YES]", "Restaurant = Yes"), ("Exercise[T.YES]", "Exercise = Yes")]
 def fmt(x): return f"{x:,.0f}" if abs(x) >= 100 else f"{x:.2f}"
 def pf(p): return "<0.0001" if p < 1e-4 else f"{p:.4f}"
 rows = [[lab, fmt(co[n]["b"]), fmt(co[n]["se"]), f"{co[n]['t']:.2f}", pf(co[n]["p"]), f"{fmt(co[n]['lo'])} to {fmt(co[n]['hi'])}", fmt(co[n]["serob"])] for n, lab in names]
-table(["Term", "Estimate", "Std. error", "t", "p-value", "95% CI", "Robust SE"], rows, [2.35, 0.75, 0.75, 0.6, 0.7, 1.25, 0.75], align=["l"] + ["r"] * 6)
+table(["Term", "Est.", "SE", "t", "p-value", "95% CI", "Rob. SE"], rows, [2.1, 0.62, 0.58, 0.6, 0.75, 1.35, 0.8], align=["l"] + ["r"] * 6)
 caption(f"Table 1. Least-squares fit, response RentSqft ($/sq ft per year). n = {R['n']}; R² = {R['r2']:.3f}; adjusted R² = {R['adjr2']:.3f}; "
         f"RMSE = ${R['rmse']:.2f}/sq ft; F({R['dfm']:.0f}, {R['dfr']:.0f}) = {R['F']:.1f}, p < 0.0001; leave-one-out RMSE = ${R['loocv']:.2f}. "
-        f"Robust SE = heteroscedasticity-consistent (HC3).")
+        f"Est. = estimate; Rob. SE = heteroscedasticity-consistent (HC3) standard error.")
 
 heading("3. Modeling choices")
 dF = R["dropF"]
@@ -216,12 +214,12 @@ heading("5. Scenarios for the client's space")
 rows = []
 for loc, lab in [("CITY", "City center"), ("SUBNEW", "New suburb"), ("SUBOLD", "Old suburb")]:
     for L in [3, 10]:
-        for amn, al in [("NO", "None"), ("YES", "Restaurant + fitness")]:
+        for amn, al in [("NO", "None"), ("YES", "Both")]:
             s = scen[(loc, L, amn)]
-            rows.append([lab, f"{L} years", al, f"{s['fit']:.2f}", f"{s['lo']:.2f} to {s['hi']:.2f}", f"{s['fit']*SQ/1e6:.2f}", f"{s['lo']*SQ/1e6:.2f} to {s['hi']*SQ/1e6:.2f}"])
-table(["Location", "Lease", "Amenities", "Predicted $/sq ft", "95% prediction interval", "Annual rent ($M)", "95% PI ($M)"], rows,
-      [1.05, 0.7, 1.45, 1.05, 1.35, 1.0, 1.1], align=["l", "l", "l", "r", "r", "r", "r"], size=8.5)
-caption(f"Table 2. Predictions for 50,000 sq ft with new wiring, renovated 5 years ago, occupancy 0.88 (sample median) and no included parking. "
+            rows.append([lab, f"{L} yr", al, f"{s['fit']:.2f}", f"{s['lo']:.2f} to {s['hi']:.2f}", f"{s['fit']*SQ/1e6:.2f}", f"{s['lo']*SQ/1e6:.2f} to {s['hi']*SQ/1e6:.2f}"])
+table(["Location", "Lease", "Amenities", "$/sq ft", "95% PI", "$M/year", "95% PI ($M)"], rows,
+      [1.05, 0.6, 0.95, 0.85, 1.4, 0.85, 1.2], align=["l", "l", "l", "r", "r", "r", "r"])
+caption(f"Table 2. Predictions for 50,000 sq ft with new wiring, renovated 5 years ago, occupancy 0.88 (sample median) and no included parking. Both = restaurant and fitness center; PI = prediction interval. "
         f"The fixed-cost term contributes only ${b('InvSqft')/SQ:.2f}/sq ft at this size.")
 
 heading("6. Evaluation of the available property")
@@ -239,7 +237,7 @@ if A:
            ["95% prediction interval", f"{A['lo']:.2f} to {A['hi']:.2f}", f"{money(A['lo']*sqft)} to {money(A['hi']*sqft)}"],
            ["50% prediction interval", f"{A['lo50']:.2f} to {A['hi50']:.2f}", f"{money(A['lo50']*sqft)} to {money(A['hi50']*sqft)}"],
            ["Asking minus predicted", f"{a['RentTotal']/sqft-A['fit']:+.2f}", f"{'−' if diff<0 else '+'}{money(abs(diff))} ({diff/pred_tot*100:+.1f}%)"]],
-          [2.2, 1.6, 2.6], align=["l", "r", "r"], size=9, bold_rows=(4,))
+          [2.2, 1.6, 2.6], align=["l", "r", "r"], bold_rows=(4,))
     caption("Table 3. Asking rent of the available property against the model prediction.")
     inside = A["lo"] <= a["RentTotal"] / sqft <= A["hi"]
     para(f"The asking rent lies {abs(z):.2f} prediction standard errors {'below' if z<0 else 'above'} the predicted value (SE of prediction ${A['se_pred']:.2f}/sq ft) and is "
