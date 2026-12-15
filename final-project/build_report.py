@@ -184,7 +184,7 @@ caption(f"Table 1. Least-squares fit, response RentSqft ($/sq ft per year). n = 
 
 heading("3. Modeling Choices")
 dF = R["dropF"]
-bullet("**Renovation enters as log(1 + years).** The renovation premium decays quickly and then flattens (Figure 1D). "
+bullet("**Renovation enters as log(1 + years).** The renovation premium decays quickly and then flattens, and the residuals show no remaining pattern (Figure 1D). "
        "Replacing a linear term with the log raised adjusted R² from 0.800 to 0.849; an added quadratic in the log was not significant (p = 0.24).", size=S)
 bullet(f"**Wiring × renovation interaction** (p < 0.0001; adjusted R² 0.849 to {R['adjr2']:.3f}). New wiring commands a premium only in recently renovated space: "
        f"${R['wiring_prem']['0'][0]:.2f}/sq ft at 0 years, ${R['wiring_prem']['5'][0]:.2f} at 5 years (95% CI {R['wiring_prem']['5'][1]:.2f} to {R['wiring_prem']['5'][2]:.2f}), "
@@ -203,15 +203,16 @@ bullet("**Other terms screened.** Location × LeaseLen raised adjusted R² to 0.
 heading("4. Diagnostics")
 doc.add_picture(f"{work}/diag.png", width=Inches(6.8)); doc.paragraphs[-1].alignment = WD_ALIGN_PARAGRAPH.CENTER
 doc.paragraphs[-1].paragraph_format.space_after = Pt(0)
-caption("Figure 1. (A) Actual against predicted rent. (B) Standardized residuals (residual / RMSE) against fitted values. (C) Normal quantile plot of the standardized residuals. "
-        "(D) Rent adjusted for the other predictors against years since renovation, with fitted curves by wiring status.")
+caption("Figure 1. (A) Actual against predicted rent. (B) Residuals against predicted rent. (C) Histogram of the residuals. "
+        "(D) Residuals against years since renovation, by wiring status.")
 vmax = max(v for n, v in R["vif"].items() if "Wiring" not in n)
 sd = R["sd_loc"]
-para(f"**Linearity and normality.** Residuals show no curvature against fitted values (1B) and follow the normal line closely (1C). "
-     f"**Constant variance.** The spread of the residuals is roughly constant across fitted values (1B). It differs slightly by location: residual SD ranges from ${sd['CITY']:.2f} in the city to "
-     f"${sd['SUBOLD']:.2f} in the old suburb, so prediction intervals for old-suburb space are slightly optimistic. "
-     f"**Outliers.** After cleaning, {R['n_std3']} of 222 residuals is more than 3 RMSE from zero and {R['n_std2']} are more than 2 RMSE (about 10 expected under normality); "
-     f"refitting without the three largest changes no conclusion. "
+para(f"**Linearity.** Residuals show no curvature against predicted rent (1B) or against years since renovation (1D). "
+     f"**Normality.** The histogram of residuals is bell-shaped (1C): {R['within1']*100:.0f}% of residuals lie within 1 RMSE of zero and {R['within2']*100:.0f}% within 2 RMSE, "
+     f"close to the 68% and 95% of the empirical rule, which supports using predicted rent ± 2 RMSE as an approximate 95% range. "
+     f"**Constant variance.** The spread of the residuals is roughly constant across predicted rent (1B). It differs slightly by location: residual SD ranges from ${sd['CITY']:.2f} in the city to "
+     f"${sd['SUBOLD']:.2f} in the old suburb, so the ± 2 RMSE range is slightly too narrow for old-suburb space. "
+     f"**Outliers.** After cleaning, only {R['n_std3']} of 222 residuals is more than 3 RMSE from zero; refitting without the three largest residuals changes no conclusion. "
      f"**Collinearity.** The predictors are not strongly correlated: the largest correlations are Restaurant with Exercise (r = 0.69) and InvSqft with ParkSqft (r = 0.58). "
      "**Independence.** The leases are separate properties with no time ordering in the file; several leases in the same building would be the main threat.", size=S)
 
@@ -222,16 +223,16 @@ for loc, lab in [("CITY", "City center"), ("SUBNEW", "New suburb"), ("SUBOLD", "
         for amn, al in [("NO", "None"), ("YES", "Both")]:
             s = scen[(loc, L, amn)]
             rows.append([lab, f"{L} yr", al, f"{s['fit']:.2f}", f"{s['lo']:.2f} to {s['hi']:.2f}", f"{s['fit']*SQ/1e6:.2f}", f"{s['lo']*SQ/1e6:.2f} to {s['hi']*SQ/1e6:.2f}"])
-table(["Location", "Lease", "Amenities", "$/sq ft", "95% PI", "$M/year", "95% PI ($M)"], rows,
+table(["Location", "Lease", "Amenities", "$/sq ft", "Range", "$M/year", "Range ($M)"], rows,
       [1.05, 0.6, 0.95, 0.85, 1.4, 0.85, 1.2], align=["l", "l", "l", "r", "r", "r", "r"])
-caption(f"Table 2. Predictions for 50,000 sq ft with new wiring, renovated 5 years ago, occupancy 0.88 (sample median) and no included parking. Both = restaurant and fitness center; PI = prediction interval. "
+caption(f"Table 2. Predictions for 50,000 sq ft with new wiring, renovated 5 years ago, occupancy 0.88 (sample median) and no included parking. Both = restaurant and fitness center. Ranges are predicted rent ± 2 RMSE (approximately 95%). "
         f"The fixed-cost term contributes only ${b('InvSqft')/SQ:.2f}/sq ft at this size.")
 
 heading("6. Evaluation of the Available Property")
 if A:
     a = A["row"]; sqft = a["SqftLease"]; pred_tot = A["fit"] * sqft; diff = a["RentTotal"] - pred_tot
     z = (a["RentTotal"] / sqft - A["fit"]) / A["se_pred"]
-    extr = [f"{nm} = {a[nm]:,.2f} (training range {A[nm+'_rng'][0]:,.2f} to {A[nm+'_rng'][1]:,.2f})" for nm in ["SqftLease", "Renovation", "LeaseLen", "Occupancy"]
+    extr = [f"{nm} = {a[nm]:,.2f} (historical range {A[nm+'_rng'][0]:,.2f} to {A[nm+'_rng'][1]:,.2f})" for nm in ["SqftLease", "Renovation", "LeaseLen", "Occupancy"]
             if not (A[nm + "_rng"][0] <= a[nm] <= A[nm + "_rng"][1])]
     para(f"Inputs: {sqft:,.0f} sq ft; {a['Location']}; lease {a['LeaseLen']:.0f} years; renovated {a['Renovation']:.0f} years ago; Wiring {a['Wiring']}; "
          f"occupancy {a['Occupancy']:.2f}; Restaurant {a['Restaurant']}; Exercise {a['Exercise']}; {a['Parking']:.0f} parking spaces. "
@@ -239,17 +240,17 @@ if A:
     table(["", "$/sq ft", "Annual rent"],
           [["Asking rent", f"{a['RentTotal']/sqft:.2f}", money(a["RentTotal"])],
            ["Predicted rent", f"{A['fit']:.2f}", money(pred_tot)],
-           ["95% prediction interval", f"{A['lo']:.2f} to {A['hi']:.2f}", f"{money(A['lo']*sqft)} to {money(A['hi']*sqft)}"],
-           ["50% prediction interval", f"{A['lo50']:.2f} to {A['hi50']:.2f}", f"{money(A['lo50']*sqft)} to {money(A['hi50']*sqft)}"],
+           ["Predicted ± 1 RMSE (about 68%)", f"{A['lo1']:.2f} to {A['hi1']:.2f}", f"{money(A['lo1']*sqft)} to {money(A['hi1']*sqft)}"],
+           ["Predicted ± 2 RMSE (about 95%)", f"{A['lo']:.2f} to {A['hi']:.2f}", f"{money(A['lo']*sqft)} to {money(A['hi']*sqft)}"],
            ["Asking minus predicted", f"{a['RentTotal']/sqft-A['fit']:+.2f}", f"{'−' if diff<0 else '+'}{money(abs(diff))} ({diff/pred_tot*100:+.1f}%)"]],
-          [2.2, 1.6, 2.6], align=["l", "r", "r"], bold_rows=(4,))
+          [2.6, 1.5, 2.5], align=["l", "r", "r"], bold_rows=(4,))
     caption("Table 3. Asking rent of the available property against the model prediction.")
     inside = A["lo"] <= a["RentTotal"] / sqft <= A["hi"]
     para(f"The asking rent is ${abs(a['RentTotal']/sqft-A['fit']):.2f}/sq ft {'below' if z<0 else 'above'} the predicted value, about {abs(a['RentTotal']/sqft-A['fit'])/R['rmse']:.1f} times the model RMSE, and is "
-         f"{'inside' if inside else 'outside'} the 95% prediction interval. "
-         + ("All inputs lie within the range of the training data, so this is an interpolation." if not extr else "Caution, extrapolation: " + "; ".join(extr) + ".")
+         f"{'inside' if inside else 'outside'} the ± 2 RMSE range. "
+         + ("All inputs lie within the range of the historical data, so the model is not extrapolating." if not extr else "Caution, extrapolation: " + "; ".join(extr) + ".")
          + " The verdict is not sensitive to specification: without the wiring interaction, with linear renovation, with Location × LeaseLen added, or with row 158 retained, "
-           "the prediction stays between $30.73 and $32.83/sq ft and the asking rent exceeds the upper 95% prediction limit in every case.", size=S)
+           "the prediction stays between $30.73 and $32.83/sq ft and the asking rent is more than 2 RMSE above it in every case.", size=S)
 else:
     para("[PENDING: requires available_402.txt.]", italic=True, color=RGBColor(0xB0, 0x30, 0x30))
 heading("References")
