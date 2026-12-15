@@ -43,9 +43,7 @@ def add(p, text, size=None, bold=False, color=None, italic=False):
     return p
 def heading(text, size=12, before=6):
     p = para(text, size=size, bold=True, color=NAVY, after=2, before=before)
-    pPr = p._p.get_or_add_pPr(); b = OxmlElement("w:pBdr"); bt = OxmlElement("w:bottom")
-    for a, v in [("w:val", "single"), ("w:sz", "6"), ("w:space", "1"), ("w:color", "000000")]: bt.set(qn(a), v)
-    b.append(bt); pPr.append(b); p.paragraph_format.keep_with_next = True
+    p.paragraph_format.keep_with_next = True
     return p
 def bullet(text, size=None):
     p = doc.add_paragraph(style="List Bullet"); add(p, text, size)
@@ -93,7 +91,7 @@ name_line(after=1)
 para("Office Rental Market Analysis", size=12, bold=True, color=NAVY, after=0)
 para("Part One: Executive Summary", size=12, color=GREY, after=3)
 
-heading("What your space should cost", before=2)
+heading("What Your Space Should Cost", before=2)
 c3, n3, o3 = scen[("CITY", 3, "NO")], scen[("SUBNEW", 3, "NO")], scen[("SUBOLD", 3, "NO")]
 para(f"Using the 225 recent leases, I built a pricing model that explains about {R['adjr2']*100:.0f}% of the differences in rent per square foot "
      f"across the market. For the space you described (50,000 square feet, new wiring, renovated about five years ago, in a typically full "
@@ -101,7 +99,7 @@ para(f"Using the 225 recent leases, I built a pricing model that explains about 
      f"**{mm(n3['fit']*SQ)} in the newer suburb**, and **{mm(o3['fit']*SQ)} in the older suburb**. "
      f"Individual leases typically land within about {k(R['rmse'])} of these figures.")
 
-heading("What each feature is worth")
+heading("What Each Feature Is Worth")
 para("All figures are annual dollars for a 50,000-square-foot lease, with the likely range in parentheses.", after=3)
 w5 = R["wiring_prem"]["5"]; w0 = R["wiring_prem"]["0"]; am = R["amen_both"]
 import math
@@ -126,12 +124,12 @@ bullet(f"**Executive parking** costs roughly ${round(b('ParkSqft'),-2):,.0f} per
 para("Exact distance to downtown, the airport or a hospital, the floor, building height, elevators, type of neighboring tenants and renewability "
      "showed no measurable effect on rent, so choose on those features freely.", before=2)
 
-heading("How to recognize a bargain")
+heading("How to Recognize a Bargain")
 para(f"Price a listing with the model and compare the result with the asking rent. An asking rent more than about {k(R['rmse'])} a year below "
      f"the prediction beats roughly five of six comparable leases and is worth pursuing; more than {k((c3['hi']-c3['lo'])/2)} below is exceptional, "
      f"so check for hidden problems first.")
 
-heading("The property now available")
+heading("The Property Now Available")
 if A:
     a = A["row"]; pred_tot = A["fit"] * a["SqftLease"]; diff = a["RentTotal"] - pred_tot; pct = diff / pred_tot * 100
     loT, hiT = A["lo"] * a["SqftLease"], A["hi"] * a["SqftLease"]
@@ -159,7 +157,7 @@ para("Estimates assume the flat market continues and exclude scheduled rent incr
 name_line(after=0).paragraph_format.page_break_before = True
 para("Part Two: Technical Summary", size=12, bold=True, color=NAVY, after=3)
 S = 12
-heading("1. Data, response and cleaning", before=2)
+heading("1. Data, Response and Cleaning", before=2)
 para("The response is rent per square foot, RentSqft = RentTotal / SqftLease. Dividing by size removes the dominant scale effect and "
      "stabilizes the error variance. Two derived predictors follow the same logic: InvSqft = 1/SqftLease, whose coefficient is the fixed dollar cost "
      "of a lease, and ParkSqft = Parking/SqftLease, whose coefficient is the annual dollar cost of one parking space. "
@@ -170,7 +168,7 @@ bullet("**Row 158:** a 185 sq ft lease, five times smaller than the next smalles
        "Cook's D 2.5 in the final specification and by itself moves the InvSqft slope from 6,730 to 4,280 and the ParkSqft slope from 1,236 to 2,046. "
        "It is irrelevant to a 50,000 sq ft tenant.", size=S)
 
-heading("2. Final model")
+heading("2. Final Model")
 para("RentSqft = β₀ + β₁·InvSqft + β₂·ParkSqft + β₃·LeaseLen + β₄·log(1+Renovation) + β₅·Wiring + β₆·Wiring×log(1+Renovation) "
      "+ β₇·SuburbNew + β₈·SuburbOld + β₉·Occupancy + β₁₀·Restaurant + β₁₁·Exercise + ε", size=S, italic=True, after=3)
 names = [("Intercept", "Intercept (city center)"), ("InvSqft", "InvSqft (1/sq ft)"), ("ParkSqft", "ParkSqft (spaces/sq ft)"), ("LeaseLen", "LeaseLen (years)"),
@@ -185,7 +183,7 @@ caption(f"Table 1. Least-squares fit, response RentSqft ($/sq ft per year). n = 
         f"RMSE = ${R['rmse']:.2f}/sq ft; F({R['dfm']:.0f}, {R['dfr']:.0f}) = {R['F']:.1f}, p < 0.0001; leave-one-out RMSE = ${R['loocv']:.2f}. "
         f"Est. = estimate; Rob. SE = heteroscedasticity-consistent (HC3) standard error.")
 
-heading("3. Modeling choices")
+heading("3. Modeling Choices")
 dF = R["dropF"]
 bullet("**Renovation enters as log(1 + years).** The renovation premium decays quickly and then flattens (Figure 1D). "
        "Replacing a linear term with the log raised adjusted R² from 0.800 to 0.849; an added quadratic in the log was not significant (p = 0.24).", size=S)
@@ -217,7 +215,7 @@ para(f"**Linearity and normality.** Residuals show no curvature against fitted v
      f"**Collinearity.** VIFs are at most {vmax:.1f}, apart from Wiring and its interaction (6.8 and 6.3), which is structural. "
      "**Independence.** The leases are a cross-section with no time ordering in the file, so autocorrelation was not tested; several leases in the same building would be the main threat.", size=S)
 
-heading("5. Scenarios for the client's space")
+heading("5. Scenarios for the Client's Space")
 rows = []
 for loc, lab in [("CITY", "City center"), ("SUBNEW", "New suburb"), ("SUBOLD", "Old suburb")]:
     for L in [3, 10]:
@@ -229,7 +227,7 @@ table(["Location", "Lease", "Amenities", "$/sq ft", "95% PI", "$M/year", "95% PI
 caption(f"Table 2. Predictions for 50,000 sq ft with new wiring, renovated 5 years ago, occupancy 0.88 (sample median) and no included parking. Both = restaurant and fitness center; PI = prediction interval. "
         f"The fixed-cost term contributes only ${b('InvSqft')/SQ:.2f}/sq ft at this size.")
 
-heading("6. Evaluation of the available property")
+heading("6. Evaluation of the Available Property")
 if A:
     a = A["row"]; sqft = a["SqftLease"]; pred_tot = A["fit"] * sqft; diff = a["RentTotal"] - pred_tot
     z = (a["RentTotal"] / sqft - A["fit"]) / A["se_pred"]
