@@ -56,21 +56,21 @@ if len(sys.argv)>3:
     for k in ['SqftLease','Renovation','LeaseLen','Occupancy','Parking','ParkSqft']: out['avail'][k+'_rng']=[float(d[k].min()),float(d[k].max())]
 json.dump(out,open(sys.argv[2]+'/res.json','w'),indent=1,default=float)
 # figure
-C='#257de0'; ink='#191919'; sec='#666666'
-plt.rcParams.update({'font.family':'Liberation Serif','font.size':12,'axes.edgecolor':'#bbbbbb','axes.labelcolor':ink,'xtick.color':sec,'ytick.color':sec,'axes.spines.top':False,'axes.spines.right':False,'axes.titlesize':12,'axes.titleweight':'bold','axes.titlelocation':'left'})
+C='#000000'; ink='#000000'; sec='#000000'
+plt.rcParams.update({'font.family':'Liberation Serif','font.size':12,'axes.edgecolor':'#000000','axes.labelcolor':ink,'xtick.color':sec,'ytick.color':sec,'axes.spines.top':False,'axes.spines.right':False,'axes.titlesize':12,'axes.titleweight':'bold','axes.titlelocation':'left'})
 fig,ax=plt.subplots(2,2,figsize=(6.8,4.0),dpi=300); ax=ax.ravel()
-kw=dict(s=9,color=C,alpha=.65,linewidths=0)
+kw=dict(s=9,color=C,alpha=.55,linewidths=0)
 ax[0].scatter(m.fittedvalues,d.RentSqft,**kw); lim=[14,58]; ax[0].plot(lim,lim,color=sec,lw=.8); ax[0].set(title='A. Actual vs. predicted',xlabel='Predicted rent ($/sq ft)',ylabel='Actual rent ($/sq ft)')
 ax[1].scatter(m.fittedvalues,rst,**kw); ax[1].axhline(0,color=sec,lw=.8); ax[1].set(title='B. Residuals vs. fitted',xlabel='Predicted rent ($/sq ft)',ylabel='Studentized residual')
 (osm,osr),(sl,ic,_)=stats.probplot(rst,dist='norm'); ax[2].scatter(osm,osr,**kw); ax[2].plot(osm,sl*osm+ic,color=sec,lw=.8); ax[2].set(title='C. Normal quantile plot',xlabel='Normal quantile',ylabel='Studentized residual')
 # renovation partial-residual by wiring
 pr=m.resid+m.params['LogReno']*d.LogReno+(d.Wiring=='YES')*(m.params['Wiring[T.YES]']+m.params['Wiring[T.YES]:LogReno']*d.LogReno)
-C2='#b3541e'
-for w,c,lab,mk in [('NO',C,'Old wiring','o'),('YES',C2,'New wiring','s')]:
-    s=d.Wiring==w; ax[3].scatter(d.Renovation[s],pr[s],s=9,color=c,alpha=.65,linewidths=0,marker=mk)
-    g=np.linspace(0,82 if w=='NO' else 45,100); ax[3].plot(g,m.params['LogReno']*np.log(1+g)+(w=='YES')*(m.params['Wiring[T.YES]']+m.params['Wiring[T.YES]:LogReno']*np.log(1+g)),color=c,lw=1.4)
-ax[3].legend(handles=[plt.Line2D([],[],color=C,marker='o',ms=3,lw=1.4,label='Old wiring'),plt.Line2D([],[],color=C2,marker='s',ms=3,lw=1.4,label='New wiring')],frameon=False,fontsize=12,handlelength=1.2,borderaxespad=0,loc='upper right',labelcolor=ink)
+C2='#000000'; CO='#8c8c8c'
+for w,c,lab,mk,ls in [('NO',CO,'Old wiring','o','-'),('YES',C2,'New wiring','s','--')]:
+    s=d.Wiring==w; ax[3].scatter(d.Renovation[s],pr[s],s=9,color=c,alpha=.8,linewidths=0,marker=mk,zorder=3 if w=='YES' else 2)
+    g=np.linspace(0,82 if w=='NO' else 45,100); ax[3].plot(g,m.params['LogReno']*np.log(1+g)+(w=='YES')*(m.params['Wiring[T.YES]']+m.params['Wiring[T.YES]:LogReno']*np.log(1+g)),color='#000000',lw=1.4,ls=ls,zorder=4)
+ax[3].legend(handles=[plt.Line2D([],[],color='#000000',marker='o',mfc=CO,mec=CO,ms=4,lw=1.4,label='Old wiring'),plt.Line2D([],[],color='#000000',marker='s',mfc=C2,mec=C2,ms=4,lw=1.4,ls='--',label='New wiring')],frameon=False,fontsize=12,handlelength=2.2,borderaxespad=0,loc='upper right',labelcolor=ink)
 ax[3].set(title='D. Renovation effect',xlabel='Years since renovation',ylabel='Partial residual ($/sq ft)')
-for a in ax: a.grid(color='#eeeeee',lw=.5); a.set_axisbelow(True)
+for a in ax: a.grid(color='#dddddd',lw=.5); a.set_axisbelow(True)
 fig.tight_layout(w_pad=1.0,h_pad=0.6); fig.savefig(sys.argv[2]+'/diag.png')
 print(json.dumps(out,indent=1,default=float))

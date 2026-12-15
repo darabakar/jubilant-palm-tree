@@ -10,7 +10,7 @@ from docx.oxml import OxmlElement
 work, outpath = sys.argv[1], sys.argv[2]
 R = json.load(open(f"{work}/res.json"))
 co = {c["name"]: c for c in R["coef"]}
-NAVY = RGBColor(0x1F, 0x3A, 0x5F); GREY = RGBColor(0x55, 0x55, 0x55)
+NAVY = RGBColor(0, 0, 0); GREY = RGBColor(0, 0, 0)
 SQ = 50000
 
 def k(x):  # $ thousands at 50,000 sq ft, rounded to $5k
@@ -44,7 +44,7 @@ def add(p, text, size=None, bold=False, color=None, italic=False):
 def heading(text, size=12, before=6):
     p = para(text, size=size, bold=True, color=NAVY, after=2, before=before)
     pPr = p._p.get_or_add_pPr(); b = OxmlElement("w:pBdr"); bt = OxmlElement("w:bottom")
-    for a, v in [("w:val", "single"), ("w:sz", "6"), ("w:space", "1"), ("w:color", "1F3A5F")]: bt.set(qn(a), v)
+    for a, v in [("w:val", "single"), ("w:sz", "6"), ("w:space", "1"), ("w:color", "000000")]: bt.set(qn(a), v)
     b.append(bt); pPr.append(b); p.paragraph_format.keep_with_next = True
     return p
 def bullet(text, size=None):
@@ -58,7 +58,7 @@ def borders(table):
     tblPr = table._tbl.tblPr; b = OxmlElement("w:tblBorders")
     for edge, sz in [("top", "8"), ("bottom", "8"), ("insideH", "2")]:
         e = OxmlElement(f"w:{edge}"); e.set(qn("w:val"), "single"); e.set(qn("w:sz"), sz); e.set(qn("w:space"), "0")
-        e.set(qn("w:color"), "1F3A5F" if edge != "insideH" else "D0D0D0"); b.append(e)
+        e.set(qn("w:color"), "000000" if edge != "insideH" else "BFBFBF"); b.append(e)
     tblPr.append(b)
 def table(header, rows, widths, size=12, align=None, bold_rows=()):
     t = doc.add_table(rows=1 + len(rows), cols=len(header)); t.alignment = WD_TABLE_ALIGNMENT.CENTER; t.autofit = False
@@ -70,7 +70,7 @@ def table(header, rows, widths, size=12, align=None, bold_rows=()):
             c = t.cell(ri, ci); c.width = Inches(widths[ci]); p = c.paragraphs[0]
             p.paragraph_format.space_after = Pt(0.5); p.paragraph_format.space_before = Pt(0.5); p.paragraph_format.keep_with_next = True
             r = p.add_run(str(val)); r.font.size = Pt(size); r.bold = (ri == 0) or (ri - 1 in bold_rows)
-            if ri == 0: shade(c, "E8EDF3"); r.font.color.rgb = NAVY
+            if ri == 0: r.font.color.rgb = NAVY
             if ci > 0 or (align and align[ci] == "r"): p.alignment = WD_ALIGN_PARAGRAPH.RIGHT
             if align and align[ci] == "l": p.alignment = WD_ALIGN_PARAGRAPH.LEFT
     return t
