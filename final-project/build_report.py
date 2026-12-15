@@ -77,12 +77,19 @@ def table(header, rows, widths, size=12, align=None, bold_rows=()):
 def caption(text):
     return para(text, size=12, color=GREY, italic=True, after=3, before=2)
 
+def name_line(after):
+    """Dataset number at left, author name at right, on one line."""
+    from docx.enum.text import WD_TAB_ALIGNMENT
+    p = para("Dataset number: 402\tDara Bakar", size=12, bold=True, color=GREY, after=after)
+    p.paragraph_format.tab_stops.add_tab_stop(sec.page_width - sec.left_margin - sec.right_margin, WD_TAB_ALIGNMENT.RIGHT)
+    return p
+
 b = lambda n: co[n]["b"]; lo = lambda n: co[n]["lo"]; hi = lambda n: co[n]["hi"]
 scen = {(s["loc"], s["L"], s["am"]): s for s in R["scen"]}
 A = R.get("avail")
 
 # ------------------------------------------------------------------ PART ONE
-para("Dataset number: 402", size=12, bold=True, color=GREY, after=1)
+name_line(after=1)
 para("Office Rental Market Analysis", size=12, bold=True, color=NAVY, after=0)
 para("Part One: Executive Summary", size=12, color=GREY, after=3)
 
@@ -149,7 +156,7 @@ para("Estimates assume the flat market continues and exclude scheduled rent incr
 
 
 # ------------------------------------------------------------------ PART TWO
-para("Dataset number: 402", size=12, bold=True, color=GREY, after=0).paragraph_format.page_break_before = True
+name_line(after=0).paragraph_format.page_break_before = True
 para("Part Two: Technical Summary", size=12, bold=True, color=NAVY, after=3)
 S = 12
 heading("1. Data, response and cleaning", before=2)
